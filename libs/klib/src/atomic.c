@@ -2,6 +2,7 @@
 #include <klib-macros.h>
 
 uint64_t compare_and_swap(volatile uint64_t* addr, uint64_t old_val, uint64_t new_val) {
+#if defined(__riscv_zalrsc) || defined(HAVE_ZALRSC) && HAVE_ZALRSC
   uint64_t check = 0;
   uint64_t value = 0;
   asm volatile (
@@ -16,6 +17,14 @@ uint64_t compare_and_swap(volatile uint64_t* addr, uint64_t old_val, uint64_t ne
     : [write]"r"(new_val), [addr]"p"(addr)
   );
   return check;
+#else
+  uint64_t cur = *addr;
+  if (cur != old_val) {
+    return 1;
+  }
+  *addr = new_val;
+  return 0;
+#endif
 }
 
 void lock(volatile uint64_t *addr) {
